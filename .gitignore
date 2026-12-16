@@ -1,0 +1,14 @@
+# Local tool repositories (cloned separately)
+subdomain_enum/
+port_scanner/
+headers_scanner/
+config_checker/
+
+# Generated audit reports and local macOS launcher
+reports/
+*.command
+
+# Python / macOS system files
+__pycache__/
+*.py[cod]
+.DS_Store
