@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
+ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*m")
 
 SCRIPTS = {
     "subdomains": BASE_DIR / "subdomain_enum" / "subdomain_enum.py",
@@ -64,8 +65,9 @@ def run_stage(
 def extract_live_hosts(root_domain: str, enum_output: str) -> list[str]:
     """Parse live subdomains from subdomain_enum output and deduplicate."""
     hosts = [root_domain]
-    for line in enum_output.splitlines():
-        match = re.search(r"^\s*([a-zA-Z0-9.-]+)\s+\[LIVE", line)
+    for raw_line in enum_output.splitlines():
+        clean_line = ANSI_ESCAPE_RE.sub("", raw_line)
+        match = re.search(r"^\s*([a-zA-Z0-9.-]+)\s+\[LIVE", clean_line)
         if match:
             host = match.group(1).lower()
             if host not in hosts:
@@ -115,12 +117,13 @@ def main() -> None:
         report_lines,
     )
 
-    # Save timestamped report
+    # Save clean timestamped report without ANSI color codes
     reports_dir = BASE_DIR / "reports"
     reports_dir.mkdir(exist_ok=True)
     timestamp = started_at.strftime("%Y-%m-%d_%H-%M")
     report_file = reports_dir / f"{domain}_{timestamp}.txt"
-    report_file.write_text("".join(report_lines), encoding="utf-8")
+    clean_report = ANSI_ESCAPE_RE.sub("", "".join(report_lines))
+    report_file.write_text(clean_report, encoding="utf-8")
 
     print(f"\n{'=' * 76}")
     print(f"[✓] Full audit completed. Report saved to: {report_file}")
